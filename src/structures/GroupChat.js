@@ -58,7 +58,7 @@ class GroupChat extends Chat {
      * @typedef {Object} AddParticipantsResult
      * @property {number} code The code of the result
      * @property {string} message The result message
-     * @property {boolean} isInviteV4Sent Indicates if the inviteV4 was sent to the partitipant
+     * @property {boolean} isInviteV4Sent Indicates if the inviteV4 was sent to the participant
      */
 
     /**
@@ -578,9 +578,11 @@ class GroupChat extends Chat {
     async getInviteCode() {
         const codeRes = await this.client.pupPage.evaluate(async (chatId) => {
             try {
-                return await window
-                    .require('WAWebMexFetchGroupInviteCodeJob')
-                    .fetchMexGroupInviteCode(chatId);
+                const { fetchMexGroupInviteCode } =
+                    await window.WWebJS.requireLazy(
+                        'WAWebMexFetchGroupInviteCodeJob',
+                    );
+                return await fetchMexGroupInviteCode(chatId);
             } catch (err) {
                 if (err.name === 'ServerStatusCodeError') return undefined;
                 throw err;

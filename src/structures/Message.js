@@ -292,7 +292,7 @@ class Message extends Base {
 
         /** Last edit message author */
         if (data.latestEditMsgKey) {
-            this.latestEditMsgKey = data.latestEditMsgKey;
+            this.latestEditMsgKey = Base._normalizeId(data.latestEditMsgKey);
         }
 
         /**
@@ -300,7 +300,9 @@ class Message extends Base {
          * Can be used to retrieve the ID of an original message that was revoked.
          */
         if (data.protocolMessageKey) {
-            this.protocolMessageKey = data.protocolMessageKey;
+            this.protocolMessageKey = Base._normalizeId(
+                data.protocolMessageKey,
+            );
         }
 
         /**
@@ -977,16 +979,22 @@ class Message extends Base {
                     startTime: startTimeTs,
                     endTime: eventSendOptions.endTimeTs,
                     location: eventSendOptions.location,
-                    callType: eventSendOptions.callType,
+                    // WhatsApp creates a video link for any callType other than 'voice'
+                    callType:
+                        eventSendOptions.callType === 'none'
+                            ? undefined
+                            : eventSendOptions.callType,
                     isEventCanceled: eventSendOptions.isEventCanceled,
                 };
 
-                await window
-                    .require('WAWebSendEventEditMsgAction')
-                    .sendEventEditMessage(eventOptions, msg);
+                const { sendEventEditMessage } =
+                    await window.WWebJS.requireLazy(
+                        'WAWebSendEventEditMsgAction',
+                    );
+                await sendEventEditMessage(eventOptions, msg);
                 const editedMsg = window
                     .require('WAWebCollections')
-                    .Msg.get(msg.id._serialized);
+                    .Msg.get(msgId);
                 return editedMsg?.serialize();
             },
             this.id._serialized,
